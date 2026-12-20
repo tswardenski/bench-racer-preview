@@ -166,7 +166,7 @@ main:has(.cupview,.postview)>.choice{margin:10px 0}
 .racepair{display:grid;grid-template-columns:1fr 1.3fr 1fr 17px;width:100%;align-items:center;background:#1a1a1e;border-radius:8px;padding:11px 4px;margin:9px 0}
 .racepair>div{display:flex;flex-direction:column;align-items:center;gap:5px}
 .racepair strong,.racepair b{font:19px Race;text-transform:uppercase}
-.racepair b{font-size:26px}.racepair .won{color:#73db9d}
+.racepair b{font-size:26px}.racepair .won,.duel .won{color:#73db9d}
 .racepair svg{width:15px;color:#aaa}
 .cupnav{display:flex;gap:3px;margin:10px 0 6px;border-bottom:1px solid #333338}
 .cupnav button{flex:1;display:grid;gap:4px;padding:6px 0 9px;color:#a9a9b2;text-align:center;font:bold 13px Arial;border-bottom:3px solid transparent}
@@ -452,7 +452,7 @@ const r=matchWeek(),rivals=opponents[r];let diff=racePts(3,r)-racePts(who,r),c=s
 const card=i=>'<button class="col" onclick="player('+i+')">'+roundPlate(i,r)+'<strong>'+names[i]+'</strong><b>'+racePts(i,r)+'</b></button>';
 const rider=(p,k)=>'<div style="flex-direction:'+(k?'row-reverse':'row')+'"><em>'+p.name+(p.f?'<span class="star"> ★</span>':'')+'</em><b>'+p.n+'</b></div>';
 return back('Back')+'<div class="flex"><h1>Matchup</h1><small>' +roundName(r)+ '</small></div>'+segment(rivals.map(i=>names[i]),rivals.indexOf(who),'changeRival')+
-'<div class="duel">'+card(3)+'<div><small>Final</small><h2 class="red">'+(diff>0?'W +':'L −')+Math.abs(diff)+'</h2></div>'+card(who)+'</div>'+
+'<div class="duel">'+card(3)+'<div><small>Final</small><h2 class="'+(diff>0?'won':'red')+'">'+(diff>0?'W +':'L −')+Math.abs(diff)+'</h2></div>'+card(who)+'</div>'+
 segment(['450 / '+classPts(3,0)+' – '+classPts(who,0),'250 / '+classPts(3,1)+' – '+classPts(who,1)],c,'switchPanel')+
 '<div class="legend"><span>Your picks</span><span>Prediction</span><span>'+names[who]+'’s picks</span></div>'+
 [0,1,2,3,4].map(j=>'<button class="leg" style="width:100%" onclick="scoreDetail('+j+')">'+rider(point(3,c,j,r),0)+'<small>'+(j+1)+'</small>'+rider(point(who,c,j,r),1)+'</button>').join('')+
@@ -850,7 +850,7 @@ function saturdayDuel(){
  const card=(i,g)=>`<div class="col">${plate(i)}<strong>${names[i]}</strong><b>${p>=6?nightScore(g):g[3]+'s'}</b></div>`
  const cell=(g,j)=>`<div><em>${riderName(c,g[c][j])}${starAt(g,c,j)?' <span class="star">★</span>':''}</em>${finished(c)?'<b>'+saturdayPoint(g,c,j).points+'</b>':''}</div>`
  return back('Detroit')+`<div class="flex"><h1>${who===4?'Factory Cup':'Head-to-head'}</h1><small>R07</small></div>
- <div class="duel">${card(3,a)}<div><small>${p===8?'Final':p>=6?'250 pts':'450 gap'}</small><h2 class="red">${p===8?(verdict(who).win?'W':'L')+(verdict(who).diff?' '+Math.abs(verdict(who).diff):' · TB'):'VS'}</h2></div>${card(who,b)}</div>
+ <div class="duel">${card(3,a)}<div><small>${p===8?'Final':p>=6?'250 pts':'450 gap'}</small><h2 class="${p===8&&verdict(who).win?'won':'red'}">${p===8?(verdict(who).win?'W':'L')+(verdict(who).diff?' '+Math.abs(verdict(who).diff):' · TB'):'VS'}</h2></div>${card(who,b)}</div>
  ${p===8&&verdict(who).reason?'<p class="notice">Tiebreaker · '+verdict(who).reason+'</p>':''}
  ${segment(classes,c,'changeDuel')}
  <div class="legend"><span>Your picks</span><span>Pick</span><span>${names[who]}’s picks</span></div>
