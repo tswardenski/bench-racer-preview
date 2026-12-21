@@ -357,27 +357,27 @@ const colors={Red:'#e60012',Blue:'#195aff',Green:'#35cb21',Yellow:'#ffce00',Oran
 let mine='Red',draft;try{mine=Object.keys(colors).find(k=>k===localStorage.getItem('benchPlate'))||mine}catch{}
 function validPlateNumber(v){return /^[0-9]{1,3}$/.test(v)&&Number(v)>=2&&Number(v)<=999}
 try{let n=localStorage.getItem('benchNumber');if(validPlateNumber(n))nums[3]=Number(n)}catch{}
-const pts=[189,183,176,170,168,162,156,154,152,148,142,139,136,133,131,126,119,118,114,109,105,104,102,98,94,88,84,78,71,64,60,54,51,46,44,41], order=names.map((_,i)=>i),fOrder=[0,4,2,6,1,8,3,5,7,...order.slice(9)],hOrder=[2,1,4,0,3,...order.slice(5)];
+const pts=[189,183,176,170,168,162,156,154,152,148,142,139,136,133,131,126,119,118,114,109,105,104,102,98,94,88,84,78,71,64,60,54,51,46,44,41], order=names.map((_,i)=>i),fOrder=[0,4,2,6,1,8,3,5,7,...order.slice(9)];
 const lastSeason={fantasy:4,main:1,league:2};
 function numberFor(i){return lastSeason.fantasy===i?1:nums[i]}
-function isLeader(i){return pts[i]>0&&i===pts.indexOf(Math.max(...pts))}
-function honors(i){return [isLeader(i)&&'League points leader',lastSeason.main===i&&'Reigning Main Event Champion',lastSeason.league===i&&'Reigning League Champion',lastSeason.fantasy===i&&'Reigning Fantasy Points Champion'].filter(Boolean).join(' · ')}
+function isLeader(i){return i===fOrder[0]}
+function honors(i){return [isLeader(i)&&'Fantasy points leader',lastSeason.main===i&&'Reigning Main Event Champion',lastSeason.league===i&&'Reigning League Champion',lastSeason.fantasy===i&&'Reigning Fantasy Points Champion'].filter(Boolean).join(' · ')}
 function plate(i,accent,role,n=numberFor(i)){let style=role??(isLeader(i)?'lead':lastSeason.main===i?'champ':lastSeason.league===i?'leagueChamp':''),trim=style==='lead'?'Red':style==='champ'?'Neon yellow':accent||(i===3?mine:['Green','Yellow','Blue','Red','Green','Orange','Yellow','Black','Teal'][i%9]);return '<div class="plate d'+String(n).length+' '+style+'" style="--trim:'+(style==='lead'?'#e60012':style==='champ'?'#ceff00':colors[trim])+'" title="'+(role===undefined&&honors(i)||trim+' trim')+'"><b>'+n+'</b></div>'}
 let draftNumber;
 function choosePlate(){draft=mine;draftNumber=numberFor(3);modal('Your number plate','<div class="numberEdit"><div id="largeplate"></div><div><label for="plateNumber">Race number</label><input type="text" inputmode="numeric" id="plateNumber" autocomplete="off" aria-describedby="numberHelp" value="'+draftNumber+'" onfocus="this.select()" oninput="numberChanged(this)"></div></div><p id="numberHelp" aria-live="polite">Choose 2–999. Other players can use it too.</p><small>Trim for white and black plates</small><div class="colors"></div><button id="savePlate" class="bar" onclick="savePlate()">Save plate '+icon('check')+'</button><div id="statusPlates"></div>');if(lastSeason.fantasy===3){$('#plateNumber').disabled=true;$('#numberHelp').textContent='Fantasy Points Champion • #1 all season'}pickColor(mine)}
 function numberChanged(el){let ok=validPlateNumber(el.value);el.setAttribute('aria-invalid',!ok);$('#savePlate').disabled=!ok;$('#numberHelp').textContent=ok?'Choose 2–999. Other players can use it too.':'Enter a whole number from 2 to 999.';if(ok){draftNumber=Number(el.value);pickColor(draft)}}
 
-function pickColor(k){draft=k;$('#largeplate').innerHTML=plate(3,k,undefined,draftNumber);$('#statusPlates').innerHTML='<div class="plateKey">'+plate(3,k,'lead',draftNumber)+'<div>League points leader<p>Red takes priority each week</p></div></div><div class="plateKey">'+plate(3,k,'champ',draftNumber)+'<div>Main Event Champion<p>Purple with lime numbers</p></div></div><div class="plateKey">'+plate(3,k,'leagueChamp',draftNumber)+'<div>League Champion<p>Black with red numbers</p></div></div><div class="plateKey">'+plate(3,k,'',1)+'<div>Fantasy Points Champion<p>Runs #1 all season</p></div></div>';$('.colors').innerHTML=Object.entries(colors).map(([n,c])=>'<button aria-pressed="'+(n===k)+'" data-color="'+n+'"><span class="swatch" style="background:'+c+';color:'+(['Yellow','Green','Teal','Orange'].includes(n)?'black':'white')+'">'+(n===k?icon('check'):'')+'</span>'+n+'</button>').join('');$('.colors').onclick=e=>{let b=e.target.closest('button');if(b){pickColor(b.dataset.color);$('.colors [aria-pressed=true]').focus({preventScroll:true})}}}
+function pickColor(k){draft=k;$('#largeplate').innerHTML=plate(3,k,undefined,draftNumber);$('#statusPlates').innerHTML='<div class="plateKey">'+plate(3,k,'lead',draftNumber)+'<div>Fantasy points leader<p>Red takes priority each week</p></div></div><div class="plateKey">'+plate(3,k,'champ',draftNumber)+'<div>Main Event Champion<p>Purple with lime numbers</p></div></div><div class="plateKey">'+plate(3,k,'leagueChamp',draftNumber)+'<div>League Champion<p>Black with red numbers</p></div></div><div class="plateKey">'+plate(3,k,'',1)+'<div>Fantasy Points Champion<p>Runs #1 all season</p></div></div>';$('.colors').innerHTML=Object.entries(colors).map(([n,c])=>'<button aria-pressed="'+(n===k)+'" data-color="'+n+'"><span class="swatch" style="background:'+c+';color:'+(['Yellow','Green','Teal','Orange'].includes(n)?'black':'white')+'">'+(n===k?icon('check'):'')+'</span>'+n+'</button>').join('');$('.colors').onclick=e=>{let b=e.target.closest('button');if(b){pickColor(b.dataset.color);$('.colors [aria-pressed=true]').focus({preventScroll:true})}}}
 function savePlate(){if(lastSeason.fantasy!==3){if(!validPlateNumber($('#plateNumber').value))return;nums[3]=draftNumber;}mine=draft;try{localStorage.setItem('benchNumber',String(draftNumber));localStorage.setItem('benchPlate',mine)}catch{}let y=main.scrollTop;dismiss();$('#profile').innerHTML=plate(3);draw();main.scrollTop=y}
 $('header button').innerHTML=icon('bell');$('#profile').innerHTML=plate(3);
-const comps=['League Championship','Fantasy Points','Head-to-Head','Postseason','Weekly Results','Midseason Cup','Survivor'],sym=['cup','Standings','versus','flag','cal','bracket','shield'],desc=['4th','7th','10–5','Round 15','Round 6','Factory','Still in'];
-let current=0;try{current=Number(localStorage.getItem('brCompetition'))||0}catch{}let tab=2;
+const comps=['League Championship','Fantasy Points',,'Postseason','Weekly Results','Midseason Cup','Survivor'],sym=['cup','Standings',,'flag','cal','bracket','shield'],desc=['4th','7th',,'Round 15','Round 6','Factory','Still in'];
+let current=1;try{current=Number(localStorage.getItem('brCompetition')??1);if(!comps[current])current=1}catch{}let tab=2;
 function dismiss(){sheet.close();shade.className='';last?.focus()}let last;
 function modal(t,v){if(!sheet.open)last=document.activeElement;sheet.innerHTML='<div class="grab"></div><div class="flex"><h2>'+t+'</h2><button class="close" aria-label="Close" onclick="dismiss()">'+icon('x')+'</button></div>'+v;shade.className='open';sheet.show();sheet.scrollTop=0;sheet.querySelector('button').focus()}
 document.onkeydown=e=>{if(e.key==='Escape'&&sheet.open)dismiss()};
 function detail(t,v){modal(t,'<p class="hint">'+v+'</p>')}
-function picker(){modal('Competitions',comps.map((c,i)=>(['Season titles','','Road to the Main','','Weekly & tournaments','',''][i]?'<small class="group">'+['Season titles','','Road to the Main','','Weekly & tournaments','',''][i]+'</small>':'')+'<button class="option '+(current===i?'active':'')+'" onclick="selectComp('+i+')">'+icon(sym[i])+'<span>'+c+'</span><i>'+desc[i]+'</i>'+icon(current===i?'check':'next')+'</button>').join(''))}
-function selectComp(i){if(i===2||i===6)reviewRound=latest;if(i===4)setWeek(5);current=i;try{localStorage.setItem('brCompetition',i)}catch{}dismiss();show(2)}
+function picker(){modal('Competitions',[1,0,3,4,5,6].map(i=>(['','Season titles','','Road to the Main','Weekly & tournaments','',''][i]?'<small class="group">'+['','Season titles','','Road to the Main','Weekly & tournaments','',''][i]+'</small>':'')+'<button class="option '+(current===i?'active':'')+'" onclick="selectComp('+i+')">'+icon(sym[i])+'<span>'+comps[i]+'</span><i>'+desc[i]+'</i>'+icon(current===i?'check':'next')+'</button>').join(''))}
+function selectComp(i){if(i===6)reviewRound=latest;if(i===4)setWeek(5);current=i;try{localStorage.setItem('brCompetition',i)}catch{}dismiss();show(2)}
 function stats(a){return '<div class="stats">'+a.map(([l,v])=>'<div class="stat"><small>'+l+'</small><b>'+v+'</b></div>').join('')+'</div>'}
 function line(ic,name,sub,value,fn){let el=fn?'button':'div';return '<'+el+' class="line" '+(fn?'onclick="'+fn+'"':'')+'>'+ic+'<span><b>'+name+'</b>'+(sub?'<p>'+sub+'</p>':'')+'</span><i>'+value+'</i>'+(fn?icon('next'):'')+'</'+el+'>'}
 
@@ -387,14 +387,14 @@ function table(indices,values,kind,badge=plate){return '<div class="label"><smal
 function body(){
 if(current===0)return stats([['Your rank','4 / 36'],['Your points','170'],['To leader','19 pts']])+table(order,pts,'Pts');
 if(current===1)return stats([['Your rank','7 / 36'],['Fantasy pts','1,244'],['To leader',(fantasyTotals[0]-fantasyTotals[fOrder.indexOf(3)])+' pts']])+table(fOrder,fantasyTotals,'Pts');
-if(current===2)return headPage();
+
 if(current===3)return postPage();
 if(current===4)return weeklyResults();
 if(current===5)return cupPage();
 return survivalPage()}
 function standings(){return '<div class="flex"><h1>Standings</h1><small>'+(current===3||current===5?'Season demo':current===4?'6 rounds complete':'After round 06')+'</small></div><button class="choice" aria-label="Switch competition" onclick="picker()">'+icon(sym[current])+'<h2>'+comps[current]+'</h2>'+icon('down')+'</button>'+body()}
 
-function rules(){modal('League rules','<p>Last season’s Fantasy Points Champion runs #1 all season. The Main Event Champion runs purple with lime numbers. The League Champion runs black with red numbers. The current league leader runs red with white numbers, even over black or purple. Red plates use red trim with a white divider. Purple plates use neon yellow trim. White and black plates use your chosen trim.</p><p class="hint">Rank five riders in each class. Only top-five finishers earn base points (25, 22, 20, 18, 16). Exact picks add 10, one place off adds 5, two places off adds 2. Factory Pick doubles one rider’s bonus.</p><p>Both classes lock ten minutes before the first scheduled heat. Five Provisionals cover missed picks or late changes.</p><p>Late 250 changes lock when the 450 LCQ ends. Late 450 changes lock when the 250 Main ends. Triple Crown picks lock ten minutes before Race 1 with no later changes.</p>')}
+function rules(){modal('League rules','<p>Last season’s Fantasy Points Champion runs #1 all season. The Main Event Champion runs purple with lime numbers. The League Champion runs black with red numbers. The current fantasy points leader runs red with white numbers, even over black or purple. Red plates use red trim with a white divider. Purple plates use neon yellow trim. White and black plates use your chosen trim.</p><p class="hint">Rank five riders in each class. Only top-five finishers earn base points (25, 22, 20, 18, 16). Exact picks add 10, one place off adds 5, two places off adds 2. Factory Pick doubles one rider’s bonus.</p><p>Both classes lock ten minutes before the first scheduled heat. Five Provisionals cover missed picks or late changes.</p><p>Late 250 changes lock when the 450 LCQ ends. Late 450 changes lock when the 250 Main ends. Triple Crown picks lock ten minutes before Race 1 with no later changes.</p>')}
 function show(i){screen="";historyStack=[];section=0;cancelLate();earlyWeek=false;tab=i;draw();$('nav').innerHTML=['Home','Picks','Standings','League'].map((x,j)=>'<button onclick="show('+j+')" class="'+(j===i?'on':'')+'">'+icon(x)+x+'</button>').join('')}
 
 // The sample ledger stores qualifying results independently of their optional value.
@@ -406,8 +406,8 @@ const plan=[
  ['Midseason Cup','1st in each of six brackets','bracket',[125,100,85,75,65,50]],
  ['Survivor','Last player standing','shield',[300]],
  ['Main Event','1st, 2nd and 3rd in the final','flag',[500,100,50]],
- ['League Championship','Top three in league points','cup',[500,200,100]],
- ['Fantasy Points','Top two in total fantasy points','Standings',[350,150]]
+ ['Fantasy Points','Top three in cumulative fantasy points','Standings',[500,200,100]],
+ ['League Championship','Top two in league points','cup',[350,150]]
 ];
 const awards=wonBy.map((id,r)=>({id,r,cat:0,slot:r,score:winScores[r]}));
 const sum=a=>a.reduce((a,b)=>a+b,0),cash=n=>'$'+n.toLocaleString('en-US');
@@ -419,7 +419,7 @@ const back=t=>'<button class="back" onclick="goBack()">'+icon('next')+t+'</butto
 const segment=(labels,idx,action)=>'<div class="segment">'+labels.map((x,j)=>'<button aria-pressed="'+(idx===j)+'" class="'+(idx===j?'selected':'')+'" onclick="'+action+'('+j+')">'+x+'</button>').join('')+'</div>';
 function transition(v,i=3,n=0){if(v==='correction')proposed=null;if(sheet.open)dismiss();historyStack.push([screen,who,section,main.scrollTop]);screen=v;who=i;section=n;draw()}
 function goBack(){let pos;[screen,who,section,pos]=historyStack.pop()||['',3,0,0];draw();main.scrollTop=pos}
-function draw(){raceControls();main.innerHTML=hubView()||(screen==='cabinet'?trophyRoom():screen==='duel'?saturdayDuel():screen==='score'?scorePage():screen==='person'?profileView():screen==='prizes'?prizePage():screen==='match'?matchPage():tab===3?league():tab===2?standings():tab===1?pickPage():homePage());main.scrollTop=0;if(main.querySelector('.cuptrack'))goRound(cupRound,true)}
+function draw(){raceControls();main.innerHTML=hubView()||(screen==='cabinet'?trophyRoom():screen==='duel'?saturdayDuel():screen==='score'?scorePage():screen==='person'?profileView():screen==='prizes'?prizePage():tab===3?league():tab===2?standings():tab===1?pickPage():homePage());main.scrollTop=0;if(main.querySelector('.cuptrack'))goRound(cupRound,true)}
 function switchPanel(n){section=n;draw()}
 function player(i,n=0){transition('person',i,n)}
 function payouts(n=0){transition('prizes',3,n)}
@@ -430,34 +430,22 @@ const winners=order.filter(i=>forPlayer(i).length).sort((a,b)=>amounts?total(for
 let rows=winners.map(i=>'<button class="line" onclick="player('+i+',1)">'+plate(i)+'<span><b>'+names[i]+(i===3?' <small class="you">YOU</small>':'')+'</b><p>'+forPlayer(i).map(a=>'R'+(a.r+1)).join(' / ')+'</p></span><strong class="result">'+(amounts?cash(total(forPlayer(i))):forPlayer(i).length+'×')+'</strong>'+icon('next')+'</button>').join('');
 return back('Back')+'<div class="flex"><h1>Prizes</h1><small>2027 SX</small></div><button class="setting" onclick="chooseView()">'+icon('League')+'<b>Commissioner preview</b>'+(amounts?'Amounts':'Places only')+icon('down')+'</button>'+segment(['Breakdown','Placed'],section,'switchPanel')+
 (section?'<div class="award">'+stats([['Players',winners.length],['Prizes',awards.length],...(amounts?[['Won',cash(total(awards))]]:[])])+'</div>'+rows+'<p class="hint">Through Round 6. Tap a player to see each result.</p>':
-'<div class="pool">'+plan.map(([title,sub,ic,vals],i)=>line(icon(ic),title,sub,amounts?cash(sum(vals)):vals.length+(vals.length===1?' spot':' spots'),'prizeInfo('+i+')')).join('')+'<div class="flex section"><h2>32 prizes</h2><h2>'+(amounts?'$3,600':'17 rounds')+'</h2></div><p>Head-to-head records seed the heats. Only the Main Event podium earns a postseason prize.</p></div>')}
+'<div class="pool">'+plan.map(([title,sub,ic,vals],i)=>line(icon(ic),title,sub,amounts?cash(sum(vals)):vals.length+(vals.length===1?' spot':' spots'),'prizeInfo('+i+')')).join('')+'<div class="flex section"><h2>32 prizes</h2><h2>'+(amounts?'$3,600':'17 rounds')+'</h2></div><p>Two championship leaders earn Golden Tickets. League standings seed the heats. Only the Main Event podium earns a postseason prize.</p></div>')}
 function prizeInfo(i){let [title,sub,ic,vals]=plan[i];modal(title,'<p class="hint">'+sub+'</p>'+vals.map((v,j)=>line(icon(ic),i===0?'Round '+(j+1):i===1?tiers[j]:i===2?'Survivor winner':['1st','2nd','3rd'][j],i===0&&j<6?names[wonBy[j]]:'',amounts?cash(v):i===0&&j<6?'Final':'Upcoming',i===0&&j<6?'player('+wonBy[j]+',1)':'')).join(''))}
 function profileView(){
-const i=who,a=forPlayer(i),tier=tiers[Math.floor(i/6)],r=hOrder.indexOf(i),wins=[14,13,12,11,10,10,10,10,9,9,9,9,8,8,8,8,8,8,7,7,7,7,7,7,6,6,6,6,5,5,5,5,4,3,2,1][r]??0;
+const i=who,a=forPlayer(i),tier=tiers[Math.floor(i/6)];
 return back('Back')+'<div class="portrait">'+plate(i)+'<div><small>'+clubTitle()+'</small><h1>'+names[i]+'</h1><p>'+(honors(i)||(i===3?'Your profile':'2027 Supercross'))+'</p></div></div>'+
-stats([['League',i+1+' / 36'],['Points',pts[i]],['Record',wins+'–'+(15-wins)]])+segment(['Season','Placed ('+a.length+')'],section,'switchPanel')+
+stats([['League',i+1+' / 36'],['Points',pts[i]],['Cup seed','#'+cupSeed(i)]])+segment(['Season','Placed ('+a.length+')'],section,'switchPanel')+
 (section?'<div class="flex award"><div><small>'+(amounts?'Prizes won':'Prize finishes')+'</small><b class="number">'+(amounts?cash(total(a)):a.length)+'</b></div><small>Through Round 6</small></div>'+
 (a.length?[...a].reverse().map(e=>line('<div class="medal">'+icon('cup')+'</div>','R0'+(e.r+1)+' / '+places[e.r],'Weekly winner · '+e.score+' pts',amounts?cash(plan[e.cat][3][e.slot]):'1st')).join(''):'<p class="hint">No prize finishes yet. The next weekly prize is at Detroit.</p>')+
 '<p class="hint">Only final results count. Projected finishes stay out of this list.</p><button class="plain" onclick="payouts()">Prize breakdown</button>':
-trophyLink(i)+line(icon('Standings'),'Fantasy Points','','#'+(fOrder.indexOf(i)+1),'selectComp(1)')+line(icon('bracket'),'Midseason Cup','',tier,'viewTier('+Math.floor(i/6)+')')+line(icon('shield'),'Survivor','',survivors[latest].safe.includes(i)?'Still in':'Out','selectComp(6)')+line(icon('cup'),'Placed','',amounts?cash(total(a)):a.length+(a.length===1?' finish':' finishes'),'switchPanel(1)')+(i===3?'<button class="bar" onclick="transition(\'match\',4)">Review Round 6 matchups '+icon('next')+'</button><button class="plain" onclick="choosePlate()">Edit number plate</button>':i>=4&&i<=6?'<button class="bar" onclick="transition(\'match\','+i+')">Compare Round 6 '+icon('next')+'</button>':''))}
+trophyLink(i)+line(icon('Standings'),'Fantasy Points','','#'+(fOrder.indexOf(i)+1),'selectComp(1)')+line(icon('bracket'),'Midseason Cup','',tier,'viewTier('+Math.floor(i/6)+')')+line(icon('shield'),'Survivor','',survivors[latest].safe.includes(i)?'Still in':'Out','selectComp(6)')+line(icon('cup'),'Placed','',amounts?cash(total(a)):a.length+(a.length===1?' finish':' finishes'),'switchPanel(1)')+(i===3?'<button class="plain" onclick="choosePlate()">Edit number plate</button>':''))}
 
 
 const riders=[['J. Lawrence','C. Sexton','C. Webb','H. Lawrence','K. Roczen','E. Tomac','J. Cooper'],['H. Deegan','C. Davies','C. Hymas','L. Kitchen','J. Shimoda','M. Mosiman','R. DiFrancesco']];
 const picks6={3:[[6,1,5,4,2],[1,3,6,4,2],1],4:[[1,2,4,3,6],[3,4,1,7,2],1],5:[[1,6,2,3,5],[3,4,2,6,5],6],6:[[2,1,5,7,3],[2,6,1,3,5],0]};
 function point(i,c,j,r=5){let o=(r===5?picks6:previousPicks[r])[i],finish=o[c][j],base=[0,25,22,20,18,16][finish]||0,f=o[2]===c*5+j,bonus=base?([10,5,2][Math.abs(j+1-finish)]||0)*(f?2:1):0;return {name:riders[c][(finish-1+(5-r)*(c+1))%7],finish,base,bonus,f,n:base+bonus}}
 const classPts=(i,c,r=5)=>sum([0,1,2,3,4].map(j=>point(i,c,j,r).n)),racePts=(i,r=5)=>classPts(i,0,r)+classPts(i,1,r);
-function changeRival(n){who=opponents[matchWeek()][n];draw()}
-function matchPage(){
-const r=matchWeek(),rivals=opponents[r];let diff=racePts(3,r)-racePts(who,r),c=section;
-const card=i=>'<button class="col" onclick="player('+i+')">'+roundPlate(i,r)+'<strong>'+names[i]+'</strong><b>'+racePts(i,r)+'</b></button>';
-const rider=(p,k)=>'<div style="flex-direction:'+(k?'row-reverse':'row')+'"><em>'+p.name+(p.f?'<span class="star"> ★</span>':'')+'</em><b>'+p.n+'</b></div>';
-return back('Back')+'<div class="flex"><h1>Matchup</h1><small>' +roundName(r)+ '</small></div>'+segment(rivals.map(i=>names[i]),rivals.indexOf(who),'changeRival')+
-'<div class="duel">'+card(3)+'<div><small>Final</small><h2 class="'+(diff>0?'won':'red')+'">'+(diff>0?'W +':'L −')+Math.abs(diff)+'</h2></div>'+card(who)+'</div>'+
-segment(['450 / '+classPts(3,0)+' – '+classPts(who,0),'250 / '+classPts(3,1)+' – '+classPts(who,1)],c,'switchPanel')+
-'<div class="legend"><span>Your picks</span><span>Prediction</span><span>'+names[who]+'’s picks</span></div>'+
-[0,1,2,3,4].map(j=>'<button class="leg" style="width:100%" onclick="scoreDetail('+j+')">'+rider(point(3,c,j,r),0)+'<small>'+(j+1)+'</small>'+rider(point(who,c,j,r),1)+'</button>').join('')+
-'<p class="hint"><span class="star">★</span> Factory Pick &nbsp; / &nbsp; Tap any row for scoring details.</p>'}
-function scoreDetail(j){modal('Prediction #'+(j+1),[3,who].map(i=>{let r=point(i,section,j,matchWeek());return cap(names[i]+' / '+r.name)+'<p>Finished '+r.finish+(r.f?' · Factory Pick':'')+'</p>'+line('',r.base+' base + '+r.bonus+' bonus','',r.n+' pts')}).join(''))}
 function reorder(from,to){
  if(from===to)return;
  const list=lineup[group],slot=lineup[2]-5*group,factory=list[slot],scroll=main.scrollTop;
@@ -554,7 +542,7 @@ Object.assign(picks6,{
 })
 const ordinal=n=>n+([,'st','nd','rd'][n%100<11||n%100>13?n%10:0]||'th')
 const pointsAt=j=>[41,38,36,34][j]??36-j
-const opponents=[[0,1],[2,7,8],[9,30],[10,11,12],[13,14],[4,5,6]]
+
 const weeks=[]
 for(let r=0;r<=5;r++){
  const last=weeks[r-1],scores=order.map(i=>racePts(i,r))
@@ -572,10 +560,10 @@ let week=latest,resultsOrder=finalWeek.finish
 const placeOf=i=>resultsOrder.indexOf(i)+1
 const leagueGain=i=>pointsAt(placeOf(i)-1)
 const roundName=r=>'R0'+(r+1)+' / '+places[r]
-function matchWeek(){if(tab===2&&current===2&&historyStack.at(-1)?.[0]==='')return reviewRound;return tab===2&&current===4&&historyStack.at(-1)?.[0]===''?week:latest}
+
 function roundPlate(i,r){
  if(r===latest)return plate(i)
- return plate(i,undefined,weeks[r].league[0]===i?'lead':lastSeason.main===i?'champ':lastSeason.league===i?'leagueChamp':'')
+ return plate(i,undefined,weeks[r].fantasy[0]===i?'lead':lastSeason.main===i?'champ':lastSeason.league===i?'leagueChamp':'')
 }
 function movement(key){
  const pos=weeks[week][key].indexOf(3)
@@ -600,12 +588,12 @@ function weekTable(fantasy){
  modal(fantasy?'Fantasy points':'League standings','<p>After '+roundName(week)+'</p>'+table(ids,ids.map(i=>(fantasy?data.fp:data.lp)[i]),'Pts',i=>roundPlate(i,week)))
 }
 function weeklyResults(){
- const rivals=opponents[week],wins=rivals.filter(i=>racePts(3,week)>racePts(i,week)).length
+
  return `<section class="recap">
  ${roundBar()}
  <button class="scorelink" onclick="transition('score',3)"><small>Your results ${icon('next')}</small>
  ${stats([['Finish',ordinal(placeOf(3))+' <i>/ 36</i>'],['Fantasy pts','+'+racePts(3,week)],['League pts','+'+leagueGain(3)]])}</button>
- <div class="track"><button onclick="transition('match',${rivals[0]})">H2H <b>${wins}–${rivals.length-wins}</b></button><button onclick="weekTable(1)">Fantasy <b>${movement("fantasy")}</b></button><button onclick="weekTable(0)">League <b>${movement("league")}</b></button></div>
+ <div class="track"><button onclick="weekTable(1)">Fantasy <b>${movement("fantasy")}</b></button><button onclick="weekTable(0)">League <b>${movement("league")}</b></button></div>
  </section>
  ${sat.phase===8&&!guarded()?action('Round 07 · Detroit replay',"launch('detroit')",'plain section'):''}
  <div class="label weekly"><small>Pos</small><small>Player</small><small>Fantasy</small><small>League</small></div>
@@ -637,6 +625,9 @@ function explainPick(c,j){
  ${line('','Fantasy points','',p.n)}`)
 }
 
+const cupTiers=tiers.map((_,d)=>finalWeek.league.slice(6*d,6*d+6).sort((a,b)=>finalWeek.fp[b]-finalWeek.fp[a]||pts[b]-pts[a]))
+const cupSeed=i=>cupTiers.flat().indexOf(i)%6+1
+
 // Detroit is a local, replayable example. Its results never post to the six completed rounds.
 const phases=[
  ['Qualifying','4:40 PM','Review times and confirm both classes'],
@@ -649,7 +640,7 @@ const phases=[
  ['450 Main','9:37 PM','450 changes revealed at gate drop'],
  ['Checkered flag','10:00 PM','Both classes scored']
 ]
-const classes=['450SX','250SX East'],rivals=[15,16],cupRival=4
+const classes=['450SX','250SX East'],cupRival=cupTiers[0][8-cupSeed(3)]
 const times=[[49.276,49.487,50.013,49.824,50.222,49.931,50.578],[50.615,50.768,51.341,50.945,51.082,51.539,51.991]]
 const form=[['1 · 2 · 1','3 · 1 · 2','4 · 3 · 3','2 · 5 · 4','6 · 4 · 5','5 · 8 · 6','8 · 6 · 7'],['1 · 1 · 1','2 · 3 · 2','5 · 2 · 3','3 · 5 · 4','4 · 4 · 5','7 · 6 · 6','6 · 9 · 7']]
 const qOrder=times.map(t=>t.map((_,i)=>i+1).sort((a,b)=>t[a-1]-t[b-1]))
@@ -658,9 +649,9 @@ const finalOrder=[[2,6,4,3,5,7],[1,4,2,5,3,6,7]]
 const demoRivals={
  15:[[1,2,3,6,5],[4,1,2,3,5],5,3],
  16:[[2,6,1,4,3],[1,2,3,4,5],0,7],
- 4:[[1,4,2,3,6],[1,4,2,3,5],0,5]
+ [cupRival]:[[1,4,2,3,6],[1,4,2,3,5],0,5]
 }
-const revised={15:[[2,6,3,4,5],[1,4,2,3,5],5,3],16:[[2,6,1,4,3],[1,2,3,4,5],0,7],4:[[4,2,6,3,5],[1,4,2,3,5],1,5]}
+const revised={15:[[2,6,3,4,5],[1,4,2,3,5],5,3],16:[[2,6,1,4,3],[1,2,3,4,5],0,7],[cupRival]:[[4,2,6,3,5],[1,4,2,3,5],1,5]}
 const cloneP=a=>JSON.parse(JSON.stringify(a))
 const startGrid=[[1,2,3,4,5],[1,2,3,4,5],0,4]
 const sat=read('detroitDemo',{phase:0,backup:cloneP(startGrid),submitted:null,locked:null,used:0,log:[]})
@@ -797,7 +788,7 @@ function reviewLate(){
  if(!eligible(group)||same(lineup,sat.locked))return
  const list=p=>p[group].map((id,j)=>riderName(group,id)+(starAt(p,group,j)?' ★':''))
  const old=list(sat.locked),now=list(lineup)
- modal('Use one Provisional?',`<p>${classes[group]} · You’ll have ${available()-1} left. Your opponents see these changes at this main’s gate drop.</p>
+ modal('Use one Provisional?',`<p>${classes[group]} · You’ll have ${available()-1} left. Other players see these changes at this main’s gate drop.</p>
  ${now.map((n,j)=>old[j]===n?'':line('P'+(j+1),n,'Was '+old[j],'')).join('')}
  <button class="bar" onclick="commitLate()">Use 1 Provisional ${icon('check')}</button><button class="plain" onclick="dismiss()">Keep editing</button>`)
 }
@@ -849,19 +840,19 @@ function saturdayDuel(){
  const c=compareClass,p=sat.phase,a=sat.locked,b=publicGrid(who)
  const card=(i,g)=>`<div class="col">${plate(i)}<strong>${names[i]}</strong><b>${p>=6?nightScore(g):g[3]+'s'}</b></div>`
  const cell=(g,j)=>`<div><em>${riderName(c,g[c][j])}${starAt(g,c,j)?' <span class="star">★</span>':''}</em>${finished(c)?'<b>'+saturdayPoint(g,c,j).points+'</b>':''}</div>`
- return back('Detroit')+`<div class="flex"><h1>${who===4?'Factory Cup':'Head-to-head'}</h1><small>R07</small></div>
+ return back('Detroit')+`<div class="flex"><h1>Factory Cup</h1><small>R07</small></div>
  <div class="duel">${card(3,a)}<div><small>${p===8?'Final':p>=6?'250 pts':'450 gap'}</small><h2 class="${p===8&&verdict(who).win?'won':'red'}">${p===8?(verdict(who).win?'W':'L')+(verdict(who).diff?' '+Math.abs(verdict(who).diff):' · TB'):'VS'}</h2></div>${card(who,b)}</div>
  ${p===8&&verdict(who).reason?'<p class="notice">Tiebreaker · '+verdict(who).reason+'</p>':''}
  ${segment(classes,c,'changeDuel')}
  <div class="legend"><span>Your picks</span><span>Pick</span><span>${names[who]}’s picks</span></div>
  ${a[c].map((_,j)=>`<div class="leg">${cell(a,j)}<small>${j+1}</small>${cell(b,j)}</div>`).join('')}
  <p class="hint">${revealed(c)?'Final lineups · '+(same(b[c],demoRivals[who][c])?'No rider changes for '+names[who]+'.':names[who]+' changed picks before the main.'):'You see your own edits. Opponent changes reveal at the '+(c?'250':'450')+' Main gate drop.'}</p>
- <div class="flex classhead"><small>Provisionals left</small><b>You · ${available()} &nbsp; ${names[who]} · ${who===15?2:who===4?3:4}</b></div>
+ <div class="flex classhead"><small>Provisionals left</small><b>You · ${available()} &nbsp; ${names[who]} · ${3}</b></div>
  ${eligible(c)?'<button class="bar" onclick="startLate('+c+')">Edit '+classes[c]+' '+icon('next')+'</button>':''}`
 }
 function matchupLine(i){
  const open=sat.phase>=2,scored=sat.phase>=6
- const info=i===4?'Factory Cup · Quarterfinal':'Head-to-head'
+ const info='Factory Cup · Seeds '+cupSeed(3)+' vs '+cupSeed(i)
  return line(plate(i),names[i],info,scored?(sat.phase===8?(verdict(i).win?'W  ':'L  '):'')+nightScore(sat.locked)+' – '+nightScore(publicGrid(i)):open?'Compare':'Sealed',open?'openDuel('+i+')':"detail('Picks sealed','Lineups reveal at the first heat gate drop. Late edits reveal at each main.')")
 }
 function goPicks(c){group=c;show(1)}
@@ -884,7 +875,7 @@ function homePage(){
  return `<div class="banner saturday"><small>Round 07 &nbsp; / &nbsp; Saturday, Feb 20</small><h1>Detroit</h1><p>Ford Field &nbsp; · &nbsp; 250 East</p></div>
  <div class="flex nighttitle"><h2>${title}</h2>${fuel()}</div>
  ${p>=6?'<div class="nightstats">'+stats([['250SX',saturdayTotal(g,1)],['450SX',p===8?saturdayTotal(g,0):'–'],['Fantasy pts',nightScore(g)]])+'</div>':''}
- <p class="racecopy">${p===8?'H2H '+rivals.filter(i=>verdict(i).win).length+'–'+rivals.filter(i=>!verdict(i).win).length+' · '+(verdict(4).win?'You advance to the Factory semifinal.':'Matt advances to the Factory semifinal.'):message}</p>
+ <p class="racecopy">${p===8?(verdict(cupRival).win?'You advance to the Factory semifinal.':names[cupRival]+' advances to the Factory semifinal.'):message}</p>
  ${sat.auto&&p?'<button class="notice" onclick="provisionals()">Standing lineup entered · 1 Provisional used</button>':''}
  ${!p?`<div class="qualpanel">${classes.map((label,c)=>`<button onclick="board(${c})"><small>${label} · Q1</small><b>${riderName(c,qOrder[c][0])}</b><i>${times[c][qOrder[c][0]-1].toFixed(3)} ${icon('next')}</i></button>`).join('')}</div>
  <button class="bar" onclick="goPicks(0)">${confirmed()?'Review confirmed picks':'Set my lineup'} ${icon('next')}</button>
@@ -896,11 +887,11 @@ function homePage(){
  ${out&&eligible(0)?'<button class="bar" onclick="startLate(0)">Review 450 changes '+icon('next')+'</button>':''}
  ${p===8?'<button class="bar" onclick="goPicks(0)">My scoring breakdown '+icon('next')+'</button>':''}`}
  ${p===8?action('All 36 results & standings',"launch('detroit')",'plain'):''}
- <div class="flex section"><h2>Tonight’s matchups</h2><small>${p===8?'Final':p>=6?'250 scored':p>=2?'Revealed':gateTime()}</small></div>
- ${[...rivals,cupRival].map(matchupLine).join('')}
+ <div class="flex section"><h2>Cup quarterfinal</h2><small>${p===8?'Final':p>=6?'250 scored':p>=2?'Revealed':gateTime()}</small></div>
+ ${matchupLine(cupRival)}
  ${line(icon('cup'),'My prizes','',amounts?cash(total(forPlayer(3))):'2 wins','player(3,1)')}
- <div class="flex section"><button onclick="selectComp(4)"><h2>Glendale results ${icon('next')}</h2></button><small>Round 6 / 2–1</small></div>
- ${[4,5,6].map(i=>line(plate(i),names[i],'',(racePts(i)>213?'L':'W')+' 213 – '+racePts(i),'transition(\'match\','+i+')')).join('')}
+ <div class="flex section"><button onclick="selectComp(4)"><h2>Glendale results ${icon('next')}</h2></button><small>Round 6</small></div>
+ ${line(plate(3),'5th overall','+32 league points','213 pts',"selectComp(4);transition('score',3)" )}
  <button class="plain section" onclick="player(3)">View my profile</button>`
 }
 
@@ -916,23 +907,23 @@ const cupScores=[
  [[233,229],[226,241],[210,235],[226,239],[218,231]]
 ]
 function cupGames(d=division){
- const games=[],offset=d*6
+ const games=[],seeds=cupTiers[d]
  function play(round,a,b){
   const n=games.length,detroit=n<2&&sat.phase===8
-  const scores=detroit?[nightScore(detroitGrid(a)),nightScore(detroitGrid(b))]:cupScores[d][n]
+  const scores=n<2?[a,b].map(i=>detroit?nightScore(detroitGrid(i)):sum([0,1].flatMap(c=>[0,1,2,3,4].map(j=>scoredRider(detroitGrid(i),demoOrder[0],c,j).points)))):cupScores[d][n]
   const winner=(detroit?compareDetroit(a,b).win:scores[0]>scores[1])?a:b
   games.push({round,players:[a,b],scores,winner,detroit})
   return winner
  }
- const left=play(0,offset+3,offset+4),right=play(0,offset+2,offset+5)
- const a=play(1,offset,left),b=play(1,offset+1,right)
+ const left=play(0,seeds[3],seeds[4]),right=play(0,seeds[2],seeds[5])
+ const a=play(1,seeds[0],left),b=play(1,seeds[1],right)
  play(2,a,b)
  return games
 }
 
 function viewTier(d){division=d;if(sheet.open)dismiss();selectComp(5)}
 function chooseTier(){
- modal('Six Cup brackets','<p>Round 6 league standings set the seeds. The top two in each tier get a bye.</p>'+tiers.map((t,d)=>{
+ modal('Six Cup brackets','<p>Round 6 league points set your tier. Cumulative fantasy points seed each tier. The top two get byes.</p>'+tiers.map((t,d)=>{
  const win=cupGames(d)[4].winner
  return `<button class="option ${division===d?'active':''}" onclick="viewTier(${d})">${win===null?icon('bracket'):plate(win)}<span>${t}${d===0?' <small class="you">YOU</small>':''}<p>Ranks ${6*d+1}–${6*d+6}${win!==null?' · '+names[win]+' won':''}</p></span><i>${amounts?cash(plan[1][3][d]):''}</i>${icon(division===d?'check':'next')}</button>`
  }).join(''))
@@ -941,7 +932,7 @@ function cupDetail(n){
  const {players,scores,winner,round,detroit}=cupGames()[n]
  const next=['Faces seed 1 in Round 8','Faces seed 2 in Round 8','Advances to the final','Advances to the final','Wins the '+tiers[division]+' Cup'][n]
  modal(tiers[division]+' · '+['Quarterfinal','Semifinal','Final'][round],`<p>Round 0${7+round} · Final fantasy points</p>
- ${players.map((i,j)=>line(plate(i),names[i],'Seed '+(i%6+1)+' · League #'+(i+1),'<strong class="'+(winner===i?'cupwin':'cuploss')+'">'+(winner===i?'W':'L')+' '+scores[j]+'</strong>','cupLineup('+n+','+j+')')).join('')}
+ ${players.map((i,j)=>line(plate(i),names[i],'Seed '+(cupSeed(i))+' · League #'+(i+1),'<strong class="'+(winner===i?'cupwin':'cuploss')+'">'+(winner===i?'W':'L')+' '+scores[j]+'</strong>','cupLineup('+n+','+j+')')).join('')}
  <p class="hint">${names[winner]} · ${next}.${detroit&&scores[0]===scores[1]?' '+compareDetroit(...players).reason+'.':''}</p>
  ${action('Review scoring breakdown','cupLineup('+n+',0)','plain')}
  ${round<2?'<button class="bar" onclick="dismiss();goRound('+(round+1)+')">View '+cupRounds[round+1]+' '+icon('next')+'</button>':''}`)
@@ -963,11 +954,11 @@ function goRound(n,instant=false){
 function cupPage(){
  const games=cupGames(),winner=games[4].winner
  const row=(i,score,win,bye=false)=>`<div class="cuprow ${bye?'freepass':win?'victory':'defeat'}">
- <small aria-label="Seed ${i%6+1}">${i%6+1}</small>${plate(i)}
+ <small aria-label="Seed ${cupSeed(i)}">${cupSeed(i)}</small>${plate(i)}
  <strong>${names[i]}${i===3?'<i>You</i>':''}</strong>
  ${bye?'<span>Bye '+icon('next')+'</span>':'<em>'+(win?'W':'L')+'</em><span>'+score+'</span>'}</div>`
  const card=n=>`<button class="bout bout${n}" onclick="cupDetail(${n})">${games[n].players.map((i,j)=>row(i,games[n].scores[j],i===games[n].winner)).join('')}</button>`
- const bye=k=>`<button class="bout pass pass${k}" aria-label="${names[6*division+k]} has a bye. View semifinals" onclick="goRound(1)">${row(6*division+k,null,false,true)}</button>`
+ const bye=k=>`<button class="bout pass pass${k}" aria-label="${names[cupTiers[division][k]]} has a bye. View semifinals" onclick="goRound(1)">${row(cupTiers[division][k],null,false,true)}</button>`
  const wires=d=>`<svg class="wires" viewBox="0 0 24 400" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`
  return `<section class="cupview">
  <button class="tierstrip" onclick="chooseTier()"><div><small>League ranks ${division*6+1}–${division*6+6}</small><h2>${tiers[division]} Cup</h2></div><b>${amounts?cash(plan[1][3][division]):'6 tiers'} ${icon('down')}</b></button>
@@ -980,16 +971,15 @@ function cupPage(){
  <div class="cupslide"><div class="cupcrown">${icon('cup')}<small>${tiers[division]} Cup champion</small><h2>${names[winner]}</h2></div>${card(4)}
  <button class="cupchamp" onclick="player(${winner})">${plate(winner)}<strong>${names[winner]}’s profile</strong>${icon('next')}</button></div>
  </div>
- <div class="cupfoot">Swipe between rounds · Tap a matchup for details</div>
+ <div class="cupfoot">League points set tiers · Fantasy points seed each tier</div>
  </section>`
 }
 // A completed postseason replay, separate from regular season and Detroit results.
-const postSeeds=hOrder.slice()
-postSeeds.splice(4,2,hOrder[5],hOrder[4])
+const postSeeds=finalWeek.league.slice()
 const heatDraw=[[],[]]
-const tickets=postSeeds.slice(0,2)
-postSeeds.slice(2).forEach((i,j)=>heatDraw[[1,0,0,1][j%4]].push(i))
-const heatFinish=heatDraw.map((list,k)=>(k?[5,0,8,11,2,10,4,13,12,1,6,16,3,15,9,14,7]:[1,4,0,9,14,2,7,11,3,13,5,10,15,8,6,12,16]).map(j=>list[j]))
+const tickets=[fOrder[0],postSeeds.find(i=>i!==fOrder[0])]
+postSeeds.filter(i=>!tickets.includes(i)).forEach((i,j)=>heatDraw[[0,1,1,0][j%4]].push(i))
+const heatFinish=heatDraw.map((list,k)=>(k?[5,1,8,11,2,10,4,13,12,0,6,16,3,15,9,14,7]:[1,4,0,9,14,2,7,11,3,13,5,10,15,8,6,12,16]).map(j=>list[j]))
 const direct=heatFinish.flatMap(list=>list.slice(0,9))
 const lastChance=heatFinish.flatMap(list=>list.slice(9))
 const lcqFinish=[3,8,10,5,1,13,4,14,7,11,0,6,15,9,2,12].map(j=>lastChance[j])
@@ -1016,8 +1006,8 @@ function route(i){
 }
 function postDetail(i){
  const races=route(i)
- modal('#'+numberFor(i)+' '+names[i],`<p>Postseason demo · H2H seed ${postSeeds.indexOf(i)+1} of 36</p>
- ${tickets.includes(i)?'<p class="gt">Golden Ticket · Direct to Main</p>':''}
+ modal('#'+numberFor(i)+' '+names[i],`<p>Postseason demo · League rank ${postSeeds.indexOf(i)+1} of 36</p>
+ ${tickets.includes(i)?'<p class="gt">Golden Ticket · '+(i===tickets[0]?'Fantasy points leader':postSeeds[0]===i?'League points leader':'League runner-up')+' · Direct to Main</p>':''}
  ${races.map(f=>{
  const j=postFields[f].indexOf(i)
  const status=f===3?(j===0?'Champion':j<3?'Podium':'Final'):j<cut[f]?'To Main':f===2?'Eliminated':'To LCQ'
@@ -1027,10 +1017,10 @@ function postDetail(i){
  <button class="plain section" onclick="player(${i})">View profile</button>`)
 }
 function postGuide(){
- modal('Road to the Main',`<p>The top two H2H records after Round 14 earn Golden Tickets straight to the Main. The other 34 players race in two heats. Every round starts at zero. Your fantasy score that night determines your finish.</p>
+ modal('Road to the Main',`<p>After Round 14 the fantasy leader takes ticket #1. The league leader takes #2. If one player leads both, the league runner-up gets #2. The rest alternate by league rank in a snake order across two heats. Every round starts at zero. Your fantasy score that night determines your finish.</p>
  <div class="postmap"><div><b>Heat 1</b>17 players</div><div><b>Heat 2</b>17 players</div><div><b>Top 9 each</b>18 straight to Main</div><div><b>10th–17th</b>16 race the LCQ</div><div><b>18 heats + 2 LCQ + 2 tickets</b>22 in the Main · Top 3 place</div></div>
  <p>Only the Main awards postseason prizes. The weekly contest stays open to all 36.</p>
- <button class="plain section" onclick="duelsTab=1;selectComp(2)">Head-to-head standings</button>`)
+ <button class="plain section" onclick="selectComp(1)">Fantasy standings</button>`)
 }
 function postPodium(){
  return `<div class="rostrum">${[1,0,2].map(j=>{
@@ -1058,13 +1048,13 @@ function postPage(){
  return (n===limit&&k?'<div class="cut"><span>'+(f===3?'Podium':f===2?'Last spot in the Main':'Direct to Main')+' ↑</span><span>↓ '+(f===3?'4th–22nd':f===2?'Eliminated':'To LCQ')+'</span></div>':'')+
  `<button class="sheetrow ${i===followId?'me':''}" onclick="postDetail(${i})"><small>${n+1}</small>${plate(i)}<b>${names[i]}</b><i>${f===3?(tickets.includes(i)?'GT':lastChance.includes(i)?'LCQ':'H'+(heatOf(i)+1)):f===2?'H'+(heatOf(i)+1):'S'+(postSeeds.indexOf(i)+1)}</i><strong>${points[n]}</strong>${icon('next')}</button>`
  }).join('')}
- <p class="hint">${f===3?'GT = Golden Ticket. H1, H2 and LCQ show race transfers.':f===2?'H1 and H2 show the original heat.':'S is the head-to-head seed.'} Tap a player to follow their run.</p>
+ <p class="hint">${f===3?'GT = Golden Ticket. H1, H2 and LCQ show race transfers.':f===2?'H1 and H2 show the original heat.':'S is the Round 14 league rank.'} Tap a player to follow their run.</p>
  ${postRound<2?'<button class="bar" onclick="postStage('+(postRound+1)+')">'+(postRound?'Main Event':'Last chance qualifier')+' '+icon('next')+'</button>':''}
  ${followId!==3?'<button class="plain" onclick="followPlayer(3)">Follow my run</button>':''}
  </div>`
 }
 
-let reviewRound=latest,expandSurvival=false,duelsTab=0
+let reviewRound=latest,expandSurvival=false
 const survivors=[]
 for(const w of weeks){
  const previous=survivors.at(-1)?.safe||order
@@ -1094,17 +1084,6 @@ function survivalPage(){
  <p class="hint">Each week starts fresh. Two players drop out per round through Round 16. The final four race for ${amounts?'$300':'the win'} in Round 17.</p>`
 }
 function survivalScore(i){setWeek(reviewRound);transition('score',i)}
-function duelSection(n){duelsTab=n;draw()}
-function headPage(){
- const r=reviewRound,others=opponents[r],wins=others.filter(i=>racePts(i,r)<racePts(3,r)).length
- const cards=reviewBar()+action('My 14-round schedule',"launch('opponentSchedule')",'plain')+`<div class="flex section"><h2>My matchups</h2><small>Round record · ${wins}–${others.length-wins}</small></div>
- ${others.map(i=>{
- const diff=racePts(3,r)-racePts(i,r)
- const face=id=>`<div>${roundPlate(id,r)}<strong>${names[id]}</strong></div>`
- return `<button class="racepair" onclick="transition('match',${i})">${face(3)}<div><small class="${diff>0?'won':'red'}">${diff>0?'Win +':'Loss −'}${Math.abs(diff)}</small><b>${racePts(3,r)} – ${racePts(i,r)}</b></div>${face(i)}${icon('next')}</button>`
- }).join('')}<p class="hint">Tap any matchup to compare both classes. The top two records after Round 14 earn Golden Tickets straight to the Main.</p>`
- return segment(['Matchups','Records'],duelsTab,'duelSection')+(duelsTab?stats([['Your rank','5 / 36'],['Record','10–5'],['Matches left','20']])+'<button class="bar" onclick="selectComp(3)">Preview postseason '+icon('next')+'</button>'+ '<p class="gt">Golden Ticket cutoff · Top 2 after Round 14</p>'+table(hOrder,[14,13,12,11,10,10,10,10,9,9,9,9,8,8,8,8,8,8,7,7,7,7,7,7,6,6,6,6,5,5,5,5,4,3,2,1].map(x=>x+'–'+(15-x)),'W–L'):cards)
-}
 
 // Prior-season examples stay out of the current prize ledger.
 const pastTrophies=[
@@ -1196,7 +1175,7 @@ function roundSevenPage(){
  <p>Survivor · ${names[out[0]]} and ${names[out[1]]} eliminated</p></div>
  ${segment(['Round','League','Fantasy'],section,'switchPanel')}
  <div class="label weekly"><small>Pos</small><small>Player</small><small>${section?'Added':'Fantasy'}</small><small>${section?'Total':'League'}</small></div>
- ${ids.map((i,j)=>`<button class="row weekly ${i===3?'me':''}" onclick="launch('detroitCard',${i})"><strong class="pos">${j+1}</strong><span class="name">${plate(i)}<strong>${names[i]}</strong></span><strong>${section===0?points(i):'+'+(section===1?gain(i):points(i))}</strong><strong>${!section?'+'+gain(i):section===1?pts[i]+gain(i):finalWeek.fp[i]+points(i)}</strong>${icon('next')}</button>`).join('')}
+ ${ids.map((i,j)=>`<button class="row weekly ${i===3?'me':''}" onclick="launch('detroitCard',${i})"><strong class="pos">${j+1}</strong><span class="name">${plate(i,undefined,i===fantasy[0]?"lead":i===lastSeason.main?"champ":i===lastSeason.league?"leagueChamp":"")}<strong>${names[i]}</strong></span><strong>${section===0?points(i):'+'+(section===1?gain(i):points(i))}</strong><strong>${!section?'+'+gain(i):section===1?pts[i]+gain(i):finalWeek.fp[i]+points(i)}</strong>${icon('next')}</button>`).join('')}
  <p class="hint">Detroit replay totals include Round 7. The six-round archive stays unchanged.</p>`
 }
 function breakdown(grid,finish){
@@ -1260,16 +1239,16 @@ function league(){
  <div class="flex section"><h2>Pilot tools</h2><small>On this device</small></div>
  ${line(icon('flag'),'Commissioner','Race controls, results and members','',"launch('office')")}
  ${line(icon('League'),'Join or create a league','Preview the first visit','',"launch('welcome')")}
- ${line(icon('cal'),'Race week preview','Recap and upcoming matchups','',"openWeekday()")}
+ ${line(icon('cal'),'Race week preview','Recap and Cup matchup','',"openWeekday()")}
  ${action('Reset local pilot','resetPreview()','plain section')}
  ${footerNote('Changes stay in this browser. The league, schedule and results are sample data.')}`
 }
 function welcome(){
- return back('Back')+`<div class="feature intro"><small>2027 · Supercross</small><h1>Get on the gate</h1><p>One lineup. Seven competitions.<br>Seventeen Saturday nights.</p></div>
+ return back('Back')+`<div class="feature intro"><small>2027 · Supercross</small><h1>Get on the gate</h1><p>One lineup. Six competitions.<br>Seventeen Saturday nights.</p></div>
  <h2 class="section">Your first race</h2>
  ${line(icon('League'),'Find your crew','Enter the invitation code from your league.','')}
  ${line(icon('Picks'),'Pick your top five','Rank both classes and star one Factory Pick.','')}
- ${line(icon('flag'),'Race head-to-head','Chase a Golden Ticket to the Main.','')}
+ ${line(icon('flag'),'Earn a Golden Ticket','Lead either title race after Round 14.','')}
  ${action('Join a league',"beginSetup('join')")}${action('Create a league',"beginSetup('create')",'plain')}
  ${footerNote('Local walkthrough · Your player takes the existing pilot seat. No account or payment needed.')}`
 }
@@ -1350,8 +1329,8 @@ function handbook(){
  ['Two championships','Fantasy standings add all rider scores. Your weekly rank earns league points. In this 36-player pilot the top five earn 41, 38, 36, 34 and 32. Each place after fifth drops one point to 1 for 36th. Both totals run for 17 rounds.'],
  ['Breaking a tie','Closest prediction to the 450 winning margin rounded to whole seconds wins. Next compare exact picks, then one-off and two-off picks. Earlier submission breaks a remaining tie.'],
  ['Standing picks & Provisionals','Five uses across the season. Missing lock uses one to enter your standing picks without substitutions. After heats, spend one to replace one rider, reorder that class or move the Factory Pick within it. Edits close for 250 at the end of the 450 LCQ and for 450 at the end of the 250 Main. Changes reveal at each main gate drop.'],
- ['Head-to-head & postseason','Face every opponent once in 14 rounds. Two Golden Tickets go to the top two records. In Round 15 the top nine from each heat of 17 advance. Two more qualify from the LCQ. All 22 start the Main at zero. Only the top three earn postseason prizes.'],
- ['Midseason Cup','Round 6 league standings seed six tiers of six. Seeds 1 and 2 get byes. The higher fantasy score advances in Rounds 7–9. A loss ends only your Cup run.'],
+ ['Postseason','After Round 14 the fantasy leader gets the first Golden Ticket to the Main. The league leader gets the second, or the league runner-up if the same player leads both. The rest snake into heats by league points. In Round 15 the top nine from each heat of 17 advance. Two more qualify from the LCQ. All 22 start the Main at zero. Only the top three earn postseason prizes.'],
+ ['Midseason Cup','Round 6 league points set six tiers of six. Cumulative fantasy points seed each tier. Seeds 1 and 2 get byes. The higher fantasy score advances in Rounds 7–9. A loss ends only your Cup run.'],
  ['Survivor','Two lowest remaining weekly scores are eliminated each round through Round 16. Four players start fresh in Round 17. One winner.'],
  ['Special rounds','Triple Crowns use overall results. Picks close ten minutes before Race 1 with no mid-event changes. East/West Showdowns use one combined 250 top five.']]
  return heading('Race rules','2027 SX')+items.map(([title,description])=>`<details class="rule"><summary>${title}</summary><p>${description}</p></details>`).join('')+action('Number plates & scoring','rules()','plain section')
@@ -1375,7 +1354,7 @@ function notices(){
  if(sat.submitted||sat.auto)rows.push([sat.auto?'Standing lineup entered':'Lineup confirmed',sat.auto?available()+' Provisionals left.':'Both classes · Detroit','goPicks(0)'])
  if(club.alerts&&p>=3&&p<6)rows.unshift(['450 changes still open','Changes close when the 250 Main ends.','goPicks(0)'])
  if(club.scores&&p>=6)rows.unshift([guarded()?'Detroit update':p===8?'Detroit results':'250 results',guarded()?'Hidden until you reveal the race.':p===8?'Final scores are ready.':'250 scores are in.','show(0)'])
- if(club.scores)rows.push(['Glendale · Round 06','Fifth overall and two matchup wins. The bike setup can stay.','selectComp(4)'])
+ if(club.scores)rows.push(['Glendale · Round 06','Fifth overall with 213 fantasy points. The bike setup can stay.','selectComp(4)'])
  return heading('Notifications','Preview')+club.notes.map(t=>line(icon('flag'),'Commissioner',guarded()?'Update hidden by spoiler protection.':escapeHtml(t),'')).join('')+(rows.map(([t,d,f])=>line(icon('bell'),t,d,'',f)).join('')||footerNote('No race alerts right now.'))+action('Notification settings',"launch('preferences')",'plain section')
 }
 function spoilerWall(){
@@ -1385,9 +1364,9 @@ function revealRace(){revealedResults=true;draw()}
 function openWeekday(){show(0);earlyWeek=true;draw()}
 function weekday(){
  return `<div class="feature intro"><small>Round 06 · Glendale</small><h1>Fifth overall</h1><p>213 fantasy points · 32 league points</p></div>
- <div class="nightstats">${stats([['League','4th'],['Fantasy','7th'],['H2H','10–5']])}</div>${action('Review Glendale','selectComp(4)')}
+ <div class="nightstats">${stats([['League','4th'],['Fantasy','7th'],['Cup seed','#'+cupSeed(3)]])}</div>${action('Review Glendale','selectComp(4)')}
  <h2 class="section">Next up · Detroit</h2><p>Saturday, Feb 20 · Picks lock at ${lockTime()}</p>
- ${[15,16,4].map(i=>line(plate(i),names[i],i===4?'Factory quarterfinal':'Head-to-head','','player('+i+')')).join('')}
+ ${line(plate(cupRival),names[cupRival],'Factory quarterfinal','Seed '+cupSeed(cupRival),'player('+cupRival+')')}
  ${action('Open Saturday demo','earlyWeek=false;show(0)','plain section')}`
 }
 function office(){
@@ -1454,7 +1433,7 @@ function saveFinish(){
  const changes=proposed.map((a,c)=>same(a,finalOrder[c])?'':classes[c]+' · '+a.map(id=>riderName(c,id)).join(', ')).filter(Boolean)
  finalOrder.splice(0,2,...cloneP(proposed));club.finish=cloneP(proposed);eventLog(changes.join(' / '));dismiss();draw();detail('Scores recalculated','Detroit picks and matchups now use the corrected finish order.')
 }
-const hubPages={backups,opponentSchedule,detroitCard,detroit:roundSevenPage,welcome,setup:setupPage,ready:readyPage,preferences,alerts:notices,calendar:schedulePage,handbook,members:memberPage,office,control,activity,correction:correctionPage}
+const hubPages={backups,detroitCard,detroit:roundSevenPage,welcome,setup:setupPage,ready:readyPage,preferences,alerts:notices,calendar:schedulePage,handbook,members:memberPage,office,control,activity,correction:correctionPage}
 function hubView(){
  const protectedView=guarded()&&((!screen&&(tab<2||tab===2&&current===5))||['duel','detroit','detroitCard','correction'].includes(screen))
  if(protectedView||(!screen&&tab===0&&earlyWeek)){raceDock.hidden=true;return protectedView?spoilerWall():weekday()}
@@ -1504,12 +1483,6 @@ function storeStanding(){
  else {sat.regional??={};sat.regional[backupRegion]=cloneP(standing);sat.backup[0]=cloneP(standing[0])}
  saveSat();detail('Standing picks saved','450 and 250 '+formats[backupRegion]+' saved for future locks. Your current entry stays unchanged.')
 }
-const nextOpponents=[[29,23,18],[31,22],[35,17,24],[19,26],[21,33,28],[27,20],[32,25,34]]
-function opponentSchedule(){
- return heading('My matchups','35 rivals')+footerNote('One matchup with every player by Round 14. Top two records go straight to the Main.')+
- [...opponents,rivals,...nextOpponents].map((ids,k)=>line('R'+String(k+1).padStart(2,'0'),calendar[k],ids.map(i=>names[i]).join(' · '),k<6?'Final':k===6?'Detroit':'',k<6?'openDuelRound('+k+')':k===6?'show(0)':'')).join('')
-}
-function openDuelRound(r){selectComp(2);duelsTab=0;browseCompetition(r)}
 function resetPreview(){
  modal('Reset local pilot?',`<p>Clear this browser’s demo picks, plate, league edits, results corrections and preferences. This returns you to qualifying in Detroit with the original sample players.</p>${action('Reset demo','clearPilot()')}${action('Keep my changes','dismiss()','plain')}`)
 }
