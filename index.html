@@ -547,7 +547,16 @@ const weeks=[]
 for(let r=0;r<=5;r++){
  const last=weeks[r-1],scores=order.map(i=>racePts(i,r))
  const ranking=values=>order.slice().sort((a,b)=>values[b]-values[a]||scores[b]-scores[a])
- const finish=ranking(scores)
+ // The six archived rounds have no margin picks. Player index models submission order.
+ const accuracy=order.map(i=>{
+   const hits=[0,0,0]
+   for(const c of [0,1])for(let j=0;j<5;j++){
+     const {base,finish}=point(i,c,j,r),distance=Math.abs(finish-j-1)
+     if(base&&distance<3)hits[distance]++
+   }
+   return [scores[i],...hits,-i]
+ })
+ const finish=order.slice().sort((a,b)=>a===b?0:compareVectors(accuracy[a],accuracy[b]).win?-1:1)
  const lp=order.map(i=>(last?.lp[i]||0)+pointsAt(finish.indexOf(i)))
  const fp=order.map(i=>(last?.fp[i]||0)+scores[i])
  weeks.push({finish,lp,fp,league:ranking(lp),fantasy:ranking(fp)})
@@ -614,7 +623,7 @@ function scorePage(){
  return `<button class="pickscore ${p.f?'factory':''} ${p.base?'':'miss'}" onclick="explainPick(${c},${j})">
  <span>${j+1}</span><b>${p.name}${p.f?' <span class="star">★</span>':''}</b><span>${p.finish}</span><span>${p.base}</span><span>${p.bonus?'+'+p.bonus:'–'}</span><strong>${p.n}</strong></button>`
  }).join('')}</section>`).join('')}
- <p class="muted"><span class="star">★</span> Factory Pick doubles the prediction bonus. Tap a rider for the math.</p>`
+ <p class="muted"><span class="star">★</span> Factory Pick doubles the rider bonus. No margin picks in this archive.</p>`
 }
 function explainPick(c,j){
  const p=point(who,c,j,week),gap=Math.abs(j+1-p.finish)
@@ -770,7 +779,7 @@ function gridReview(backup=false){
  <button class="bar" onclick="saveGrid(${backup})">${backup?'Save standing lineup':'Confirm lineup'} ${icon('check')}</button>`)
 }
 function gridSummary(p){
- return `<div class="gridsum">${classes.map((label,c)=>`<div><h2>${label}</h2>${p[c].map((id,j)=>`<p>${j+1} &nbsp; ${riderName(c,id)}${starAt(p,c,j)?' <span class="star">★</span>':''}</p>`).join('')}</div>`).join('')}</div><p>450 winning margin &nbsp; <b>${p[3]} sec</b></p>`
+ return `<div class="gridsum">${classes.map((label,c)=>`<div><h2>${label}</h2>${p[c].map((id,j)=>`<p>${j+1} &nbsp; ${riderName(c,id)}${starAt(p,c,j)?' <span class="star">★</span>':''}</p>`).join('')}</div>`).join('')}</div><p>450 margin · +5 if exact &nbsp; <b>${p[3]} sec</b></p>`
 }
 function backupView(){
  modal('Standing lineup',`<p>Detroit · 450 and 250 East. If you miss lock, these picks enter automatically for one Provisional.</p>${gridSummary(sat.backup)}
@@ -812,17 +821,20 @@ function pickPage(){
  ${editing?`<button aria-label="Factory Pick" aria-pressed="${star}" class="fav ${star?'star':''}" onclick="starPick(${j})">${star?'★':'☆'}</button><button class="grip" aria-label="Move ${riderName(c,id)}" data-pos="${j}"><span></span></button>`:
  `<b class="star">${star?'★':''}</b>${result?`<button class="finishpts" onclick="explainDetroit(${j})">${result.pos?'P'+result.pos:'DNS'} &nbsp; <b>+${result.points}</b></button>`:'<small class="frozen">'+(out?'Out':star?'Factory':'')+'</small>'}`}</div>`
  }).join('')}
- ${!p?`<label class="flex lbl">450 winning margin (sec)<input type="number" min="0" step="1" inputmode="numeric" value="${lineup[3]}" onchange="saveMargin(this)"></label>
+ ${!p?`<label class="flex lbl">450 margin (sec) · +5 if exact<input type="number" min="0" step="1" inputmode="numeric" value="${lineup[3]}" onchange="saveMargin(this)"></label>
  <button class="bar" onclick="gridReview()">Review both classes ${icon('next')}</button>
  <div class="flex links"><button onclick="board(${c})">Qualifying times</button><button onclick="backupView()">Standing lineup</button></div>`:
  lateEdit?`<button class="bar" ${same(lineup,sat.locked)?'disabled':''} onclick="reviewLate()">Review changes ${icon('next')}</button><p class="muted">${fp===c?'The star doubles only the prediction bonus.':'Factory Pick stays in '+classes[fp]+'.'} One Provisional is spent only on confirmation.</p>`:
  `${eligible(c)?'<button class="bar" onclick="startLate('+c+')">Edit with a Provisional '+icon('next')+'</button>':''}
- <div class="flex classhead"><small>450 margin · ${lineup[3]} sec</small>${finished(c)?'<h2>'+saturdayTotal(lineup,c)+' pts</h2>':''}</div>`}
+ <div class="flex classhead"><small>${p===8?marginLine(lineup):'450 margin · '+lineup[3]+' sec'}</small>${finished(c)?'<h2>'+saturdayTotal(lineup,c)+' pts</h2>':''}</div>`}
  `
 }
 function saturdayPoint(p,c,j){return scoredRider(p,finalOrder,c,j)}
 function saturdayTotal(p,c){return sum(p[c].map((_,j)=>saturdayPoint(p,c,j).points))}
-function nightScore(p){return sum([0,1].map(c=>finished(c)?saturdayTotal(p,c):0))}
+function raceGap(round=0){return Math.round(round?[0,3.2,6.1][round]:(club.winningGap??4.2))}
+function marginBonus(grid,round=0){return grid[3]===raceGap(round)?5:0}
+function marginLine(grid,round=0){return '450 gap · '+grid[3]+'s pick / '+raceGap(round)+'s actual · +'+marginBonus(grid,round)+' pts'}
+function nightScore(p){return (finished(0)?marginBonus(p):0)+sum([0,1].map(c=>finished(c)?saturdayTotal(p,c):0))}
 function explainDetroit(j){
  const a=saturdayPoint(lineup,group,j)
  modal(riderName(group,lineup[group][j]),'<p>Picked P'+(j+1)+' · '+(a.pos?'Finished P'+a.pos:'Did not start')+'</p>'+line('','Finish points','',a.base)+line('','Prediction bonus',starAt(lineup,group,j)?'Factory Pick · 2×':'','+'+a.bonus)+line('','Fantasy points','',a.points))
@@ -843,6 +855,7 @@ function saturdayDuel(){
  return back('Detroit')+`<div class="flex"><h1>Factory Cup</h1><small>R07</small></div>
  <div class="duel">${card(3,a)}<div><small>${p===8?'Final':p>=6?'250 pts':'450 gap'}</small><h2 class="${p===8&&verdict(who).win?'won':'red'}">${p===8?(verdict(who).win?'W':'L')+(verdict(who).diff?' '+Math.abs(verdict(who).diff):' · TB'):'VS'}</h2></div>${card(who,b)}</div>
  ${p===8&&verdict(who).reason?'<p class="notice">Tiebreaker · '+verdict(who).reason+'</p>':''}
+ ${p===8?'<p class="hint">450 gap · '+raceGap()+'s actual · You +'+marginBonus(a)+' / '+names[who]+' +'+marginBonus(b)+'</p>':''}
  ${segment(classes,c,'changeDuel')}
  <div class="legend"><span>Your picks</span><span>Pick</span><span>${names[who]}’s picks</span></div>
  ${a[c].map((_,j)=>`<div class="leg">${cell(a,j)}<small>${j+1}</small>${cell(b,j)}</div>`).join('')}
@@ -874,7 +887,7 @@ function homePage(){
  
  return `<div class="banner saturday"><small>Round 07 &nbsp; / &nbsp; Saturday, Feb 20</small><h1>Detroit</h1><p>Ford Field &nbsp; · &nbsp; 250 East</p></div>
  <div class="flex nighttitle"><h2>${title}</h2>${fuel()}</div>
- ${p>=6?'<div class="nightstats">'+stats([['250SX',saturdayTotal(g,1)],['450SX',p===8?saturdayTotal(g,0):'–'],['Fantasy pts',nightScore(g)]])+'</div>':''}
+ ${p>=6?'<div class="nightstats">'+stats([['250SX',saturdayTotal(g,1)],['450SX',p===8?saturdayTotal(g,0):'–'],['Fantasy pts',nightScore(g)]])+'</div>'+(p===8?footerNote(marginLine(g)):''):''}
  <p class="racecopy">${p===8?(verdict(cupRival).win?'You advance to the Factory semifinal.':names[cupRival]+' advances to the Factory semifinal.'):message}</p>
  ${sat.auto&&p?'<button class="notice" onclick="provisionals()">Standing lineup entered · 1 Provisional used</button>':''}
  ${!p?`<div class="qualpanel">${classes.map((label,c)=>`<button onclick="board(${c})"><small>${label} · Q1</small><b>${riderName(c,qOrder[c][0])}</b><i>${times[c][qOrder[c][0]-1].toFixed(3)} ${icon('next')}</i></button>`).join('')}</div>
@@ -898,21 +911,14 @@ function homePage(){
 // Cup results are a sandbox. Detroit replaces the sample quarterfinal when the Saturday simulation finishes.
 let division=0,cupRound=0
 const cupRounds=['Quarterfinals','Semifinals','Final']
-const cupScores=[
- [[238,231],[225,232],[227,230],[251,239],[237,243]],
- [[215,221],[243,240],[234,232],[225,236],[248,231]],
- [[230,212],[214,231],[239,224],[221,228],[229,225]],
- [[221,219],[231,238],[228,208],[209,211],[217,225]],
- [[216,242],[229,224],[217,231],[228,209],[230,222]],
- [[233,229],[226,241],[210,235],[226,239],[218,231]]
-]
 function cupGames(d=division){
  const games=[],seeds=cupTiers[d]
  function play(round,a,b){
   const n=games.length,detroit=n<2&&sat.phase===8
-  const scores=n<2?[a,b].map(i=>detroit?nightScore(detroitGrid(i)):sum([0,1].flatMap(c=>[0,1,2,3,4].map(j=>scoredRider(detroitGrid(i),demoOrder[0],c,j).points)))):cupScores[d][n]
-  const winner=(detroit?compareDetroit(a,b).win:scores[0]>scores[1])?a:b
-  games.push({round,players:[a,b],scores,winner,detroit})
+  const vectors=[a,b].map((i,k)=>detroit?tieVector(i):scoreVector(round?cupLineups[d][n-2][k]:roundSeven[i],demoOrder[round],round,i))
+  const scores=vectors.map(v=>v[0]),result=compareVectors(...vectors)
+  const winner=result.win?a:b
+  games.push({round,players:[a,b],scores,winner,detroit,reason:result.reason})
   return winner
  }
  const left=play(0,seeds[3],seeds[4]),right=play(0,seeds[2],seeds[5])
@@ -929,11 +935,11 @@ function chooseTier(){
  }).join(''))
 }
 function cupDetail(n){
- const {players,scores,winner,round,detroit}=cupGames()[n]
+ const {players,scores,winner,round,detroit,reason}=cupGames()[n]
  const next=['Faces seed 1 in Round 8','Faces seed 2 in Round 8','Advances to the final','Advances to the final','Wins the '+tiers[division]+' Cup'][n]
  modal(tiers[division]+' · '+['Quarterfinal','Semifinal','Final'][round],`<p>Round 0${7+round} · Final fantasy points</p>
  ${players.map((i,j)=>line(plate(i),names[i],'Seed '+(cupSeed(i))+' · League #'+(i+1),'<strong class="'+(winner===i?'cupwin':'cuploss')+'">'+(winner===i?'W':'L')+' '+scores[j]+'</strong>','cupLineup('+n+','+j+')')).join('')}
- <p class="hint">${names[winner]} · ${next}.${detroit&&scores[0]===scores[1]?' '+compareDetroit(...players).reason+'.':''}</p>
+ <p class="hint">${names[winner]} · ${next}.${reason?' '+reason+'.':''}</p>
  ${action('Review scoring breakdown','cupLineup('+n+',0)','plain')}
  ${round<2?'<button class="bar" onclick="dismiss();goRound('+(round+1)+')">View '+cupRounds[round+1]+' '+icon('next')+'</button>':''}`)
 }
@@ -1147,18 +1153,24 @@ function scoredRider(grid,finish,c,j){
  const f=starAt(grid,c,j),bonus=base?([10,5,2][Math.abs(pos-j-1)]||0)*(f?2:1):0
  return {name:riderName(c,id),pos,base,f,bonus,points:base+bonus}
 }
-function tieVector(i){
- const grid=detroitGrid(i),accuracy=[0,0,0]
+function scoreVector(grid,finish,round,submission){
+ const accuracy=[0,0,0]
+ let total=marginBonus(grid,round)
  for(const c of [0,1])grid[c].forEach((id,j)=>{
- const {pos,base}=scoredRider(grid,finalOrder,c,j),miss=Math.abs(pos-1-j)
- if(base&&miss<3)accuracy[miss]++
+   const {pos,base,points}=scoredRider(grid,finish,c,j),miss=Math.abs(pos-1-j)
+   total+=points
+   if(base&&miss<3)accuracy[miss]++
  })
- return [nightScore(grid),-Math.abs(grid[3]-4),...accuracy,i===3?(sat.auto?-100:1):-i]
+ return [total,...accuracy,-submission]
 }
-function compareDetroit(a,b){
- const x=tieVector(a),y=tieVector(b),idx=x.findIndex((n,k)=>n!==y[k])
- return {diff:x[0]-y[0],win:x[idx]>y[idx],reason:['','Closest to the 4-second winning margin','More exact picks','More picks one place off','More picks two places off','Earlier submission'][idx]}
+function tieVector(i){
+ return scoreVector(detroitGrid(i),finalOrder,0,i===3?(sat.auto?100:-1):i)
 }
+function compareVectors(x,y){
+ const idx=x.findIndex((n,k)=>n!==y[k])
+ return {diff:x[0]-y[0],win:x[idx]>y[idx],reason:['','More exact picks','More picks one place off','More picks two places off','Earlier submission'][idx]}
+}
+function compareDetroit(a,b){return compareVectors(tieVector(a),tieVector(b))}
 function detroitStandings(){
  const rank=order.slice().sort((a,b)=>a===b?0:compareDetroit(a,b).win?-1:1)
  const points=i=>nightScore(detroitGrid(i)),gain=i=>pointsAt(rank.indexOf(i))
@@ -1178,13 +1190,13 @@ function roundSevenPage(){
  ${ids.map((i,j)=>`<button class="row weekly ${i===3?'me':''}" onclick="launch('detroitCard',${i})"><strong class="pos">${j+1}</strong><span class="name">${plate(i,undefined,i===fantasy[0]?"lead":i===lastSeason.main?"champ":i===lastSeason.league?"leagueChamp":"")}<strong>${names[i]}</strong></span><strong>${section===0?points(i):'+'+(section===1?gain(i):points(i))}</strong><strong>${!section?'+'+gain(i):section===1?pts[i]+gain(i):finalWeek.fp[i]+points(i)}</strong>${icon('next')}</button>`).join('')}
  <p class="hint">Detroit replay totals include Round 7. The six-round archive stays unchanged.</p>`
 }
-function breakdown(grid,finish){
+function breakdown(grid,finish,round=0){
  return [0,1].map(c=>{
  const rows=grid[c].map((_,j)=>scoredRider(grid,finish,c,j))
  return `<section class="classcard"><div class="flex"><h2>${classes[c]}</h2><h2>${sum(rows.map(x=>x.points))} pts</h2></div>
  <div class="pickscore"><small>Pick</small><small>Rider</small><small>Finish</small><small>Base</small><small>Bonus</small><small>Pts</small></div>
  ${rows.map((p,j)=>`<div class="pickscore reviewpick ${p.f?'factory':''} ${p.base?'':'miss'}"><span>${j+1}</span><b>${p.name}${p.f?' <span class="star">★</span>':''}</b><span>${p.pos||'DNS'}</span><span>${p.base}</span><span>${p.bonus?'+'+p.bonus:'–'}</span><strong>${p.points}</strong></div>`).join('')}</section>`
- }).join('')+footerNote('★ Factory Pick · The bonus shown includes the multiplier. 450 margin pick · '+grid[3]+' sec.')
+ }).join('')+footerNote(marginLine(grid,round)+' · ★ Rider bonuses include the Factory multiplier.')
 }
 function detroitCard(){
  const {rank,gain,points}=detroitStandings()
@@ -1193,7 +1205,7 @@ function detroitCard(){
 function cupLineup(n,j){
  const g=cupGames()[n],i=g.players[j],grid=g.round?cupLineups[division][n-2][j]:detroitGrid(i)
  const finish=g.round?demoOrder[g.round]:sat.phase===8?finalOrder:demoOrder[0]
- modal(tiers[division]+' · R0'+(7+g.round),segment(g.players.map((id,k)=>names[id]+' · '+g.scores[k]),j,'cupSide')+breakdown(grid,finish)+action('Back to matchup','cupDetail('+n+')','plain'))
+ modal(tiers[division]+' · R0'+(7+g.round),segment(g.players.map((id,k)=>names[id]+' · '+g.scores[k]),j,'cupSide')+breakdown(grid,finish,g.round)+action('Back to matchup','cupDetail('+n+')','plain'))
  sheet.dataset.cup=n
 }
 function cupSide(j){cupLineup(+sheet.dataset.cup,j)}
@@ -1326,8 +1338,9 @@ function handbook(){
  const items=[
  ['Your lineup','Rank five riders per class. The same rider can be on any number of teams. Both classes lock ten minutes before the scheduled first heat. Original picks reveal at that gate drop.'],
  ['Fantasy points','Top five only. Finishes earn 25, 22, 20, 18 and 16. Add 10 for an exact pick, 5 for one off or 2 for two off. A Factory Pick doubles only the bonus. Picked first and finished third earns 20 + 2 = 22. Sixth or worse always earns zero.'],
- ['Two championships','Fantasy standings add all rider scores. Your weekly rank earns league points. In this 36-player pilot the top five earn 41, 38, 36, 34 and 32. Each place after fifth drops one point to 1 for 36th. Both totals run for 17 rounds.'],
- ['Breaking a tie','Closest prediction to the 450 winning margin rounded to whole seconds wins. Next compare exact picks, then one-off and two-off picks. Earlier submission breaks a remaining tie.'],
+ ['450 winning margin','Predict the gap between first and second in whole seconds. Match the rounded 450 Main result for +5 fantasy points, otherwise zero. Any winner counts. The Factory Pick never doubles this bonus.'],
+ ['Two championships','Fantasy standings add all rider scores and margin bonuses. Your weekly rank earns league points. In this 36-player pilot the top five earn 41, 38, 36, 34 and 32. Each place after fifth drops one point to 1 for 36th. Both totals run for 17 rounds.'],
+ ['Breaking a tie','Most exact top-five picks wins. Next compare counts one place off, then two places off. Earlier submission breaks a remaining tie.'],
  ['Standing picks & Provisionals','Five uses across the season. Missing lock uses one to enter your standing picks without substitutions. After heats, spend one to replace one rider, reorder that class or move the Factory Pick within it. Edits close for 250 at the end of the 450 LCQ and for 450 at the end of the 250 Main. Changes reveal at each main gate drop.'],
  ['Postseason','After Round 14 the fantasy leader gets the first Golden Ticket to the Main. The league leader gets the second, or the league runner-up if the same player leads both. The rest snake into heats by league points. In Round 15 the top nine from each heat of 17 advance. Two more qualify from the LCQ. All 22 start the Main at zero. Only the top three earn postseason prizes.'],
  ['Midseason Cup','Round 6 league points set six tiers of six. Cumulative fantasy points seed each tier. Seeds 1 and 2 get byes. The higher fantasy score advances in Rounds 7–9. A loss ends only your Cup run.'],
@@ -1413,24 +1426,26 @@ function setStage(k){eventLog('Changed race stage to '+phases[k][0]);jumpStage(k
 function activity(){
  return heading('Change history','Detroit')+(club.log.length?club.log.map(e=>line(icon('check'),escapeHtml(e),'','')).join(''):footerNote('Schedule, result and roster edits will appear here.'))
 }
-let proposed=null
+let proposed=null, proposedGap
 if(club.finish)finalOrder.splice(0,2,...cloneP(club.finish))
 function correctionPage(){
  const c=section
- if(!proposed)proposed=cloneP(finalOrder)
+ if(!proposed){proposed=cloneP(finalOrder);proposedGap=club.winningGap??4.2}
  return heading('Results','Round 07')+segment(classes,c,'switchPanel')+
  (!finished(c)?footerNote('This class has not finished. Advance the race demo to review its results.')+action('Race control',"launch('control')"):
  '<p class="racehint">Move riders into finishing order. Saving recalculates Detroit scores and matchups. The first five earn points.</p>'+
  proposed[c].map((id,j)=>`<div class="resultedit"><small>P${j+1}</small><b>${riderName(c,id)}</b>${[-1,1].map(d=>`<button aria-label="Move ${riderName(c,id)} ${d<0?'up':'down'}" onclick="adjustFinish(${j},${d})" ${!proposed[c][j+d]?'disabled':''}>${icon('down')}</button>`).join('')}</div>`).join('')+
- (c===0?footerNote('DNS · J. Lawrence'):'')+
- (same(proposed,finalOrder)?'':action('Review changes','confirmFinish()')+action('Discard changes','proposed=null;draw()','plain'))+action('View player results','goPicks('+c+')','plain section'))
+ (c===0?footerNote('DNS · J. Lawrence')+`<label class="flex lbl">450 gap (sec)<input type="number" min="0" step="any" value="${proposedGap}" onchange="if(Number.isFinite(this.valueAsNumber)&&this.valueAsNumber>=0)proposedGap=this.valueAsNumber;draw()"></label>`:'')+
+ (same(proposed,finalOrder)&&proposedGap===(club.winningGap??4.2)?'':action('Review changes','confirmFinish()')+action('Discard changes','proposed=null;draw()','plain'))+action('View player results','goPicks('+c+')','plain section'))
 }
 function adjustFinish(j,d){const a=proposed[section];[a[j],a[j+d]]=[a[j+d],a[j]];draw()}
 function confirmFinish(){
- modal('Confirm results',proposed.map((a,c)=>a.map((id,j)=>id===finalOrder[c][j]?'':line('P'+(j+1),riderName(c,id),classes[c]+' · Was P'+(finalOrder[c].indexOf(id)+1),'')).join('')).join('')+action('Save & recalculate','saveFinish()'))
+ modal('Confirm results',footerNote('450 gap · '+proposedGap+' sec · +5 for '+Math.round(proposedGap)+'s picks')+proposed.map((a,c)=>a.map((id,j)=>id===finalOrder[c][j]?'':line('P'+(j+1),riderName(c,id),classes[c]+' · Was P'+(finalOrder[c].indexOf(id)+1),'')).join('')).join('')+action('Save & recalculate','saveFinish()'))
 }
 function saveFinish(){
  const changes=proposed.map((a,c)=>same(a,finalOrder[c])?'':classes[c]+' · '+a.map(id=>riderName(c,id)).join(', ')).filter(Boolean)
+ if(proposedGap!==(club.winningGap??4.2))changes.push('450 gap · '+proposedGap+' sec')
+ club.winningGap=proposedGap
  finalOrder.splice(0,2,...cloneP(proposed));club.finish=cloneP(proposed);eventLog(changes.join(' / '));dismiss();draw();detail('Scores recalculated','Detroit picks and matchups now use the corrected finish order.')
 }
 const hubPages={backups,detroitCard,detroit:roundSevenPage,welcome,setup:setupPage,ready:readyPage,preferences,alerts:notices,calendar:schedulePage,handbook,members:memberPage,office,control,activity,correction:correctionPage}
@@ -1459,7 +1474,7 @@ function backups(){
  ${[0,1].map(c=>`<div class="flex classhead"><h2>${c?'250 '+formats[backupRegion]:'450SX'}</h2><small>${c?'Top five':'All rounds'}</small></div>
  ${standing[c].map((id,j)=>`<div class="backupRow"><small>${j+1}</small><button onclick="backupSwap(${c},${j})">${backupPool(c)[id-1]} ${icon('down')}</button>
  <button class="fav" aria-label="Standing Factory Pick" onclick="standing[2]=${5*c+j};renderStanding()">${starAt(standing,c,j)?'<span class="star">★</span>':'☆'}</button></div>`).join('')}`).join('')}
- <label class="flex lbl">450 gap (sec)<input type="number" min="0" step="1" value="${standing[3]}" onchange="if(Number.isSafeInteger(this.valueAsNumber)&&this.valueAsNumber>=0)standing[3]=this.valueAsNumber;this.value=standing[3]"></label>
+ <label class="flex lbl">450 gap (sec) · +5 if exact<input type="number" min="0" step="1" value="${standing[3]}" onchange="if(Number.isSafeInteger(this.valueAsNumber)&&this.valueAsNumber>=0)standing[3]=this.valueAsNumber;this.value=standing[3]"></label>
  ${action('Save '+formats[backupRegion]+' backup','storeStanding()')}${footerNote('Tap a rider to swap positions or replace them. Save before switching formats. The Detroit replay uses East picks.')}`
 }
 function renderStanding(){const pos=main.scrollTop;draw();main.scrollTop=pos}
